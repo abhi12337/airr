@@ -90,3 +90,39 @@ func TestEscapesHTML(t *testing.T) {
 		t.Error("report must escape suite names and model output")
 	}
 }
+
+func TestGateRegressionAndFloor(t *testing.T) {
+	base := Report{Models: []ModelResult{{Model: "m", PassRate: 1, Cases: []CaseResult{{ID: "a", Runs: 5, Passes: 5}, {ID: "b", Runs: 5, Passes: 5}}}}}
+	cur := Report{Models: []ModelResult{{Model: "m", PassRate: 0.7, Cases: []CaseResult{{ID: "a", Runs: 5, Passes: 5}, {ID: "b", Runs: 5, Passes: 2}}}}}
+	f := Gate(base, cur, 0, 0)
+	if len(f) != 1 || f[0].Severity != "fail" || f[0].ID != "regression/m/b" {
+		t.Fatalf("want one regression on b, got %+v", f)
+	}
+	if got := Gate(base, cur, 0.7, 0); len(got) != 0 {
+		t.Fatalf("drop within allowance must pass, got %+v", got)
+	}
+	if got := Gate(Report{}, cur, 0, 0.9); len(got) != 1 || got[0].ID != "floor/m" {
+		t.Fatalf("want floor failure, got %+v", got)
+	}
+}
+
+func TestGateMissingCaseIsReviewNotIgnored(t *testing.T) {
+	base := Report{Models: []ModelResult{{Model: "m", Cases: []CaseResult{{ID: "a", Runs: 3, Passes: 3}}}}}
+	cur := Report{Models: []ModelResult{{Model: "m"}}}
+	f := Gate(base, cur, 0, 0)
+	if len(f) != 1 || f[0].Severity != "review" {
+		t.Fatalf("missing case must be a review finding, got %+v", f)
+	}
+}
+
+func TestSaveLoadRoundTrip(t *testing.T) {
+	p := t.TempDir() + "/b.json"
+	r := Report{Suite: "s", Runs: 2, Models: []ModelResult{{Model: "m", Cases: []CaseResult{{ID: "a", Runs: 2, Passes: 1}}}}}
+	if err := SaveReport(p, r); err != nil {
+		t.Fatal(err)
+	}
+	got, err := LoadReport(p)
+	if err != nil || got.Models[0].Cases[0].Passes != 1 {
+		t.Fatalf("round trip failed: %v %+v", err, got)
+	}
+}
