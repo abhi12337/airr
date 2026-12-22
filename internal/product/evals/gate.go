@@ -5,7 +5,7 @@ import (
 	"fmt"
 	"os"
 
-	"github.com/abhi12337/airr/internal/assure"
+	"github.com/abhi12337/airr/pkg/verdict"
 )
 
 // SaveReport writes a report as JSON so a later run can use it as a baseline.
@@ -52,9 +52,9 @@ func rate(c CaseResult) float64 {
 // A case or model missing from the current run is REVIEW, never silently ignored.
 // New cases (not in the baseline) are not compared. Small run counts are noisy: with
 // few runs, a drop can be chance, so the evidence states the run counts.
-func Gate(base, cur Report, maxDrop, minPass float64) []assure.Finding {
-	var out []assure.Finding
-	add := func(f assure.Finding) { out = append(out, f) }
+func Gate(base, cur Report, maxDrop, minPass float64) []verdict.Finding {
+	var out []verdict.Finding
+	add := func(f verdict.Finding) { out = append(out, f) }
 	curModels := map[string]ModelResult{}
 	for _, m := range cur.Models {
 		curModels[m.Model] = m
@@ -62,7 +62,7 @@ func Gate(base, cur Report, maxDrop, minPass float64) []assure.Finding {
 	for _, bm := range base.Models {
 		cm, ok := curModels[bm.Model]
 		if !ok {
-			add(assure.Finding{ID: "gate/" + bm.Model, Severity: "review", Evidence: "model is in the baseline but was not run now", Fix: "Run it, or save a new baseline."})
+			add(verdict.Finding{ID: "gate/" + bm.Model, Severity: "review", Evidence: "model is in the baseline but was not run now", Fix: "Run it, or save a new baseline."})
 			continue
 		}
 		curCases := map[string]CaseResult{}
@@ -72,12 +72,12 @@ func Gate(base, cur Report, maxDrop, minPass float64) []assure.Finding {
 		for _, bc := range bm.Cases {
 			cc, ok := curCases[bc.ID]
 			if !ok {
-				add(assure.Finding{ID: "gate/" + bm.Model + "/" + bc.ID, Severity: "review", Evidence: "case is in the baseline but missing now", Fix: "Restore the case, or save a new baseline."})
+				add(verdict.Finding{ID: "gate/" + bm.Model + "/" + bc.ID, Severity: "review", Evidence: "case is in the baseline but missing now", Fix: "Restore the case, or save a new baseline."})
 				continue
 			}
 			drop := rate(bc) - rate(cc)
 			if drop > maxDrop+1e-9 {
-				add(assure.Finding{
+				add(verdict.Finding{
 					ID:       "regression/" + bm.Model + "/" + bc.ID,
 					Severity: "fail",
 					Evidence: fmt.Sprintf("pass rate fell from %d/%d to %d/%d", bc.Passes, bc.Runs, cc.Passes, cc.Runs),
@@ -89,7 +89,7 @@ func Gate(base, cur Report, maxDrop, minPass float64) []assure.Finding {
 	if minPass > 0 {
 		for _, m := range cur.Models {
 			if m.PassRate+1e-9 < minPass {
-				add(assure.Finding{
+				add(verdict.Finding{
 					ID:       "floor/" + m.Model,
 					Severity: "fail",
 					Evidence: fmt.Sprintf("overall pass rate %.0f%% is below the required %.0f%%", m.PassRate*100, minPass*100),

@@ -1,5 +1,5 @@
-// Package assure holds the verdict format shared by every AIRR product (Check, Test, Secure, Migrate).
-package assure
+// Package verdict holds the verdict format shared by every AIRR product (Check, Test, Secure, Migrate).
+package verdict
 
 import "time"
 

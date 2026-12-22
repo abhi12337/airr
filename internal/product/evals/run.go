@@ -5,7 +5,8 @@ import (
 	"sort"
 	"sync"
 
-	"github.com/abhi12337/airr/internal/assure"
+	"github.com/abhi12337/airr/internal/provider"
+	"github.com/abhi12337/airr/pkg/verdict"
 )
 
 type CaseResult struct {
@@ -40,7 +41,7 @@ func Run(ctx context.Context, s Suite, models []string, runs, workers int) (Repo
 	}
 	rep := Report{Suite: s.Name, Runs: runs}
 	for _, spec := range models {
-		p, model, err := NewProvider(spec)
+		p, model, err := provider.New(spec)
 		if err != nil {
 			return rep, err
 		}
@@ -96,17 +97,17 @@ func Run(ctx context.Context, s Suite, models []string, runs, workers int) (Repo
 
 // Verdict turns a report into the shared PASS / REVIEW / FAIL format.
 // Default policy: any provider error or flaky case -> REVIEW; any case that never passes -> FAIL.
-func (r Report) Verdict(version string) assure.Verdict {
-	v := assure.New("test", version)
+func (r Report) Verdict(version string) verdict.Verdict {
+	v := verdict.New("test", version)
 	for _, m := range r.Models {
 		for _, c := range m.Cases {
 			switch {
 			case c.Errors > 0:
-				v.Add(assure.Finding{ID: m.Model + "/" + c.ID, Severity: "review", Evidence: "provider error: " + c.LastError, Fix: "Check the key, model name and network, then re-run."}, assure.Review)
+				v.Add(verdict.Finding{ID: m.Model + "/" + c.ID, Severity: "review", Evidence: "provider error: " + c.LastError, Fix: "Check the key, model name and network, then re-run."}, verdict.Review)
 			case c.Passes == 0:
-				v.Add(assure.Finding{ID: m.Model + "/" + c.ID, Severity: "fail", Evidence: "never passed in " + itoa(c.Runs) + " runs; last answer: " + c.LastOutput, Fix: "Fix the prompt or the expected rule, then re-run."}, assure.Fail)
+				v.Add(verdict.Finding{ID: m.Model + "/" + c.ID, Severity: "fail", Evidence: "never passed in " + itoa(c.Runs) + " runs; last answer: " + c.LastOutput, Fix: "Fix the prompt or the expected rule, then re-run."}, verdict.Fail)
 			case c.Passes < c.Runs:
-				v.Add(assure.Finding{ID: m.Model + "/" + c.ID, Severity: "review", Evidence: "flaky: passed " + itoa(c.Passes) + " of " + itoa(c.Runs) + " runs", Fix: "Make the prompt more specific or lower the temperature."}, assure.Review)
+				v.Add(verdict.Finding{ID: m.Model + "/" + c.ID, Severity: "review", Evidence: "flaky: passed " + itoa(c.Passes) + " of " + itoa(c.Runs) + " runs", Fix: "Make the prompt more specific or lower the temperature."}, verdict.Review)
 			}
 		}
 	}

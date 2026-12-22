@@ -9,9 +9,14 @@ The tools are built for AI agents as users as well as people: structured verdict
 - No API key is needed for development. Use `mock:echo`, `mock:upper` or `mock:empty`.
 
 ## Layout
-- `cmd/airr/main.go`: the CLI (`airr test`, `airr version`).
-- `internal/assure/`: the shared verdict format (PASS / REVIEW / FAIL, findings with evidence and a fix). Every future AIRR tool returns this.
-- `internal/evals/`: test cases and rules (`cases.go`), providers (`provider.go`), the runner (`run.go`), the quality gate (`gate.go`), reports (`report.go`).
+- `cmd/airr/`: thin entry point. All logic lives in `internal/`.
+- `internal/cli/`: one file per command (`test.go` today; `check`, `migrate`, `secure` later).
+- `internal/product/`: one folder per product. `evals/` is the Test product (cases, rules, runner, quality gate). New products get their own folder when they have real code.
+- `internal/provider/`: mock, OpenAI and Anthropic connections.
+- `internal/report/`: terminal and HTML reports.
+- `pkg/verdict/`: the shared PASS / REVIEW / FAIL format. It is public so other tools and agents can import it. Every AIRR product returns it.
+- `schemas/`: JSON Schema for the verdict (to be added).
+- `examples/`, `docs/`: demo cases and project docs.
 
 ## Rules we keep
 1. A provider error is never a PASS. It is REVIEW.

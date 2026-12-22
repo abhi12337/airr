@@ -1,4 +1,5 @@
-package evals
+// Package provider connects to the models we test: mock (offline), OpenAI and Anthropic.
+package provider
 
 import (
 	"bytes"
@@ -17,9 +18,9 @@ type Provider interface {
 	Complete(ctx context.Context, model, prompt string) (string, error)
 }
 
-// NewProvider parses "provider:model", for example "openai:<model-id>", "anthropic:<model-id>", "mock:echo".
+// New parses "provider:model", for example "openai:<model-id>", "anthropic:<model-id>", "mock:echo".
 // Keys come from the user's environment (OPENAI_API_KEY, ANTHROPIC_API_KEY). We never store or send them anywhere else.
-func NewProvider(spec string) (Provider, string, error) {
+func New(spec string) (Provider, string, error) {
 	name, model, ok := strings.Cut(spec, ":")
 	if !ok || model == "" {
 		return nil, "", fmt.Errorf("model %q: use provider:model, for example mock:echo", spec)

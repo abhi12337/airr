@@ -1,4 +1,4 @@
-// Package evals loads test cases, runs them against models, and scores the answers.
+// Package evals is the Test product: it loads cases, runs them against models, scores the answers and applies the quality gate.
 package evals
 
 import (

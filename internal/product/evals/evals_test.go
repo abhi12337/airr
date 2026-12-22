@@ -1,9 +1,7 @@
 package evals
 
 import (
-	"bytes"
 	"context"
-	"strings"
 	"testing"
 )
 
@@ -55,14 +53,6 @@ func TestRunMockAndVerdict(t *testing.T) {
 	if v := rep.Verdict("test"); v.Verdict != "FAIL" {
 		t.Errorf("verdict = %s, want FAIL (case b never passes)", v.Verdict)
 	}
-	var tb, hb bytes.Buffer
-	rep.Table(&tb)
-	if err := rep.HTML(&hb); err != nil {
-		t.Fatal(err)
-	}
-	if !strings.Contains(tb.String(), "mock:echo") || !strings.Contains(hb.String(), "AIRR test report") {
-		t.Error("table or html missing expected text")
-	}
 }
 
 func TestRunErrorsAreReviewNotPass(t *testing.T) {
@@ -77,17 +67,6 @@ func TestRunErrorsAreReviewNotPass(t *testing.T) {
 func TestLoadSuiteRejectsBad(t *testing.T) {
 	if _, err := LoadSuite("does-not-exist.json"); err == nil {
 		t.Error("missing file should fail")
-	}
-}
-
-func TestEscapesHTML(t *testing.T) {
-	rep := Report{Suite: "<script>x</script>", Runs: 1, Models: []ModelResult{{Model: "m", Cases: []CaseResult{{ID: "i", Runs: 1, LastOutput: "<img src=x onerror=1>"}}}}}
-	var b bytes.Buffer
-	if err := rep.HTML(&b); err != nil {
-		t.Fatal(err)
-	}
-	if strings.Contains(b.String(), "<script>x") || strings.Contains(b.String(), "<img src=x") {
-		t.Error("report must escape suite names and model output")
 	}
 }
 

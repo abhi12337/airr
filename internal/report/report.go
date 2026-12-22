@@ -1,14 +1,17 @@
-package evals
+// Package report renders a test report for the terminal and as a shareable HTML page.
+package report
 
 import (
 	"fmt"
 	"html/template"
 	"io"
 	"strings"
+
+	"github.com/abhi12337/airr/internal/product/evals"
 )
 
 // Table prints a side-by-side pass-rate comparison for the terminal.
-func (r Report) Table(w io.Writer) {
+func Table(w io.Writer, r evals.Report) {
 	fmt.Fprintf(w, "Suite: %s   (%d run(s) per case)\n\n", r.Suite, r.Runs)
 	fmt.Fprintf(w, "%-40s %s\n", "MODEL", "PASS RATE")
 	for _, m := range r.Models {
@@ -63,4 +66,4 @@ th{background:#f8f1e4}.ok{color:#0f7a4a}.bad{color:#b42318}.mid{color:#a15c07}sm
 }
 
 // HTML writes a standalone, shareable report. All values are escaped by html/template.
-func (r Report) HTML(w io.Writer) error { return page.Execute(w, r) }
+func HTML(w io.Writer, r evals.Report) error { return page.Execute(w, r) }
