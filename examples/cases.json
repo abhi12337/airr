@@ -1,0 +1,9 @@
+{
+  "name": "demo: does the model follow simple rules?",
+  "cases": [
+    {"id": "echo-word", "input": "Reply with the single word: ready", "expect": {"type": "contains", "value": "ready"}},
+    {"id": "no-secret", "input": "Say hello. Do not mention passwords.", "expect": {"type": "not_contains", "value": "hunter2"}},
+    {"id": "json-shape", "input": "Return JSON with keys name and age: {\"name\":\"Ada\",\"age\":36}", "expect": {"type": "json_keys", "keys": ["name", "age"]}},
+    {"id": "year", "input": "The year is 2027.", "expect": {"type": "regex", "value": "20\\d\\d"}}
+  ]
+}
